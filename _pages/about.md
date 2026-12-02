@@ -75,3 +75,5 @@ Each generation of my doctoral work tackled a different bottleneck: the illumina
 ## Contact
 
 Email is the best way to reach me: <a href="mailto:hjczgaoyuan@gmail.com">hjczgaoyuan@gmail.com</a>
+
+<p class="games-corner"><a class="games-pill" href="/games/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.5l-.8 3.4a2.3 2.3 0 0 1-3.9 1L14.5 16h-5l-2.2 1.9a2.3 2.3 0 0 1-3.9-1l-.8-3.4A4.5 4.5 0 0 1 7 8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 10.5v4M5.5 12.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="11.4" r="1.1" fill="currentColor"/><circle cx="17.9" cy="13.6" r="1.1" fill="currentColor"/></svg>Games</a></p>
