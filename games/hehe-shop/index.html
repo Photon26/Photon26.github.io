@@ -438,8 +438,6 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .pinfo .pnext{color:#14806c}
 .pbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .btn.on{background:#ffe5a8}
-.seg{display:flex;gap:6px}
-body.wc::after{opacity:.1}
 .urow .nx{color:#14806c}
 /* 营业中：厨房流水线 */
 body.insess .awn{display:none}
@@ -822,24 +820,11 @@ const GRD={};let GPEND='';
 const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
 const mixc=(h,t,a)=>'#'+hx(h).map((v,i)=>Math.round(v+(t[i]-v)*a).toString(16).padStart(2,'0')).join('');
 /* 上色：不是整块渐变，而是「底色 + 亮部 + 偏紫的暗部」几层叠色，描边用同色系的深色，不再一律深棕 */
-/* 画风：toon = 叠色卡通；wc = 水彩（颜色往外晕开，中间透出纸色，边缘积一圈颜料，描边淡而半透明） */
-const ARTSTYLE=(()=>{try{return localStorage.getItem('hehe-art')||'wc'}catch(e){return'wc'}})();
-const WC=ARTSTYLE==='wc';
-const lum=h=>{const[r,g,b]=hx(h);return(.299*r+.587*g+.114*b)/255};
-const lineOf=h=>mixc(h,[104,52,70],WC?.38:.48);
+const lineOf=h=>mixc(h,[104,52,70],.48);
 function gid(h){const id='q'+h.slice(1);if(!GRD[id]){GRD[id]=1;
- if(WC){const paper=mixc(h,[255,251,240],.55),warm=mixc(h,[255,226,190],.2),cool=mixc(h,[150,100,170],.14),pool=mixc(h,[110,55,90],.24),rim=mixc(h,[100,50,85],.34);
-  GPEND+=`<radialGradient id="${id}" cx=".44" cy=".38" r=".7" fx=".36" fy=".28"><stop offset="0" stop-color="${paper}"/><stop offset=".3" stop-color="${warm}"/><stop offset=".58" stop-color="${h}"/><stop offset=".8" stop-color="${cool}"/><stop offset=".93" stop-color="${pool}"/><stop offset="1" stop-color="${rim}"/></radialGradient>`}
- else{const lt=mixc(h,[255,244,214],.34),sd=mixc(h,[176,96,150],.2),dk=mixc(h,[140,70,120],.3);
-  GPEND+=`<radialGradient id="${id}" cx=".38" cy=".32" r=".8" fx=".32" fy=".24"><stop offset="0" stop-color="${lt}"/><stop offset=".34" stop-color="${lt}"/><stop offset=".4" stop-color="${h}"/><stop offset=".7" stop-color="${h}"/><stop offset=".75" stop-color="${sd}"/><stop offset="1" stop-color="${dk}"/></radialGradient>`}}return id}
-function shade(s){return s.replace(/<(path|circle|ellipse|rect)\b([^>]*?)(\/?)>/g,(m,tag,at,sl)=>{const fm=at.match(/fill="(#[0-9a-fA-F]{6})"/);if(!fm)return m;const h=fm[1].toLowerCase();
- if(WC&&lum(h)<.3)return m;
- let a=at.replace(fm[0],`fill="url(#${gid(h)})"`);if(!/\sstroke="/.test(a))a+=` stroke="${lineOf(h)}"`+(WC?' stroke-opacity=".55"':'');if(WC&&!/opacity=/.test(a))a+=' fill-opacity=".94"';return `<${tag}${a}${sl}>`})}
-/* 水彩滤镜：边缘轻微晕开抖动 + 大块颜料深浅不匀 + 纸纹颗粒；只用在大图（店内场景、转台蛋糕、装修缩略图）上 */
-const WCF=`<filter id="wcF" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1.5" result="bl"/><feComponentTransfer in="bl" result="bl2"><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge result="m"><feMergeNode in="bl2"/><feMergeNode in="d"/></feMerge><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="11" result="w"/><feColorMatrix in="w" type="matrix" values="0 0 0 0 .66  0 0 0 0 .54  0 0 0 0 .58  0 0 0 .6 -.26" result="wc"/><feComposite in="wc" in2="m" operator="in" result="wi"/><feBlend in="wi" in2="m" mode="multiply" result="o1"/><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="1" seed="2" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .44  0 0 0 .28 -.1" result="gc"/><feComposite in="gc" in2="m" operator="in" result="gi"/><feBlend in="gi" in2="o1" mode="multiply"/></filter>`;
-const WCG=WC?' filter="url(#wcF)"':'';
-if(WC)GPEND+=WCF;
-if(WC&&document.body)document.body.classList.add('wc');
+ const lt=mixc(h,[255,244,214],.34),sd=mixc(h,[176,96,150],.2),dk=mixc(h,[140,70,120],.3);
+ GPEND+=`<radialGradient id="${id}" cx=".38" cy=".32" r=".8" fx=".32" fy=".24"><stop offset="0" stop-color="${lt}"/><stop offset=".34" stop-color="${lt}"/><stop offset=".4" stop-color="${h}"/><stop offset=".7" stop-color="${h}"/><stop offset=".75" stop-color="${sd}"/><stop offset="1" stop-color="${dk}"/></radialGradient>`}return id}
+function shade(s){return s.replace(/<(path|circle|ellipse|rect)\b([^>]*?)(\/?)>/g,(m,tag,at,sl)=>{const fm=at.match(/fill="(#[0-9a-fA-F]{6})"/);if(!fm)return m;const h=fm[1].toLowerCase();let a=at.replace(fm[0],`fill="url(#${gid(h)})"`);if(!/\sstroke="/.test(a))a+=` stroke="${lineOf(h)}"`;return `<${tag}${a}${sl}>`})}
 function flushG(){if(!GPEND)return;const d=document.getElementById('gdefs');if(d)d.insertAdjacentHTML('beforeend',GPEND);GPEND=''}
 function shadeOut(s){const r=shade(s);flushG();return r}
 
@@ -1000,7 +985,7 @@ function sceneSVG(dec,opt={}){const d=id=>{const s=DECOR.find(x=>x.id===id);retu
  +d('disp')+twk+(opt.pet?`<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -7;0 0;0 0" keyTimes="0;.8;.86;.92;1" dur="7s" repeatCount="indefinite"/><use href="#p-${opt.pet}" x="194" y="62" width="52" height="52"/></g>`:'')+sign
  +R(0,0,360,220,0,'url(#gVig)',NS)}
 function decorThumb(slot,idx){const s=DECOR.find(x=>x.id===slot),bg=slot==='floor'?'':R(0,0,360,150,0,'#fff3e2',NS)+R(0,146,360,74,0,'#f1dcc2',NS);
- return `<svg viewBox="${s.bb}" preserveAspectRatio="xMidYMid meet"><g${WCG} stroke="${OL}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${shadeOut(bg+(slot==='win'?R(140,18,80,74,6,'#fffaf3'):'')+s.o[idx].d()+(slot==='win'?R(178,24,4,62,0,'#fffaf3')+R(146,52,68,4,0,'#fffaf3')+R(140,18,80,74,6,'none'):''))}</g></svg>`}
+ return `<svg viewBox="${s.bb}" preserveAspectRatio="xMidYMid meet"><g stroke="${OL}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${shadeOut(bg+(slot==='win'?R(140,18,80,74,6,'#fffaf3'):'')+s.o[idx].d()+(slot==='win'?R(178,24,4,62,0,'#fffaf3')+R(146,52,68,4,0,'#fffaf3')+R(140,18,80,74,6,'none'):''))}</g></svg>`}
 
 /* ================= 蛛网与精灵表 ================= */
 function web(dense,v){const n=8,off=[.3,.9,1.5][v],cx=[50,46,55][v],cy=[50,54,47][v];
@@ -1017,7 +1002,7 @@ function tierBack(l,max){const r=l/max;let s='';if(l<3||r<.4)return s;
 function twinkles(n,big){const PS=[[85,19,1],[15,27,.78],[83,77,.62],[17,73,.72],[50,6,.62]];return PS.slice(0,n).map(([x,y,s],i)=>{s*=big?1.15:1;return `<path d="M${x} ${f1(y-7*s)}Q${f1(x+1.3*s)} ${f1(y-1.3*s)} ${f1(x+7*s)} ${y}Q${f1(x+1.3*s)} ${f1(y+1.3*s)} ${x} ${f1(y+7*s)}Q${f1(x-1.3*s)} ${f1(y+1.3*s)} ${f1(x-7*s)} ${y}Q${f1(x-1.3*s)} ${f1(y-1.3*s)} ${x} ${f1(y-7*s)}Z" fill="#fffbe0" stroke="#f0b429" stroke-width="1.1"><animate attributeName="opacity" values="1;.12;1" dur="${(1.5+i*.37).toFixed(2)}s" begin="${(i*.41).toFixed(2)}s" repeatCount="indefinite"/></path>`}).join('')}
 function tierFront(l,max){const r=l/max;if(l<3)return'';return r>=.85?twinkles(4,1):r>=.6?twinkles(2):''}
 const pedestal=()=>E(50,90,42,8.4,'#f3c14b','stroke-width="2"')+E(50,89,37,6.6,'#fff4cc',NS)+E(50,89,27,4.2,'#ffe8a0',NS+' opacity=".8"')+[[20,90],[80,90],[50,97]].map(([x,y])=>C(x,y,1.4,'#fff',NS)).join('');
-function buildSprite(GL){const sym=(id,body)=>`<symbol id="${id}" viewBox="0 0 100 100"><g stroke="${OL}" stroke-width="${WC?1.3:1.6}" stroke-linejoin="round" stroke-linecap="round">${body}</g></symbol>`;
+function buildSprite(GL){const sym=(id,body)=>`<symbol id="${id}" viewBox="0 0 100 100"><g stroke="${OL}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${body}</g></symbol>`;
  let s='';
  for(const f in ART){const mx=ART[f].length;ART[f].forEach((fn,k)=>s+=sym(`i-${f}-${k+1}`,tierBack(k+1,mx)+shade(fn())+tierFront(k+1,mx)))}
  for(const f in GART)for(let l=1;l<=GL;l++)s+=sym(`g-${f}-${l}`,C(50,50,44,'url(#gAura1)',NS+' opacity=".75"')+shade(pedestal())+shade(GART[f](l))+twinkles(l>=7?3:l>=4?2:1));
@@ -1420,7 +1405,6 @@ MODALS.dex=(T,B)=>{T.textContent='图鉴';let got=0,tot=0;
  B.innerHTML=`<p class="note">已发现 ${got}/${tot}。没见过的会先显示成剪影。</p>`+body};
 MODALS.set=(T,B)=>{T.textContent='设置';const dl=typeof DL!=='undefined'&&DL;
  B.innerHTML=`<div class="setrow"><span>音效</span><button class="btn" data-a="snd">${S.sound?'开着':'关着'}</button></div>
- <div class="setrow"><span>画风</span><div class="seg"><button class="btn${WC?' on':''}" data-a="artSet" data-v="wc">水彩</button><button class="btn${WC?'':' on'}" data-a="artSet" data-v="toon">卡通</button></div></div>
  <h4 class="k">存档</h4><p class="note">进度会自动存在这台设备的浏览器里。换设备、换浏览器或清理浏览器数据会丢，所以记得偶尔把存档码复制下来，或者导出成文件。</p>
  <div class="codebox"><input id="saveCode" readonly value="${CODE||'正在生成…'}" aria-label="存档码"><button class="btn go" data-a="copysave">复制</button></div>
  <div class="saverow">${dl?'<button class="btn" data-a="export">导出存档文件</button>':''}<label class="btn file">从文件导入<input type="file" id="impFile" accept=".txt,.json,text/plain,application/json"></label></div>
@@ -1484,7 +1468,6 @@ Object.assign(ACT,{
  copysave:async()=>{const inp=$('#saveCode');if(!CODE){toast('存档码还在生成，稍等一下');return}try{await navigator.clipboard.writeText(CODE);toast(`存档码已复制（${CODE.length} 个字符）`)}catch(e){inp.focus();inp.select();toast('已选中存档码，手动复制一下')}},
  imptxt:()=>{const v=$('#impTxt').value;if(!v.trim()){toast('先把存档码粘贴进来');return}readImport(v)},
  giftok:()=>closeM(),
- artSet:t=>{const v=t.dataset.v;if(v===ARTSTYLE)return;save();try{localStorage.setItem('hehe-art',v)}catch(e){}location.reload()},
  chain:t=>{const l=+t.dataset.v;chainL=chainL===l?0:l;SFX.pop();renderBoard();renderInfo()},
  en:()=>openM('en'),
  enbuy:()=>{regen();const k=enBuys(),p=enPrice(k);if(S.coins<p){SFX.bad();toast('金币不够');return}S.coins-=p;S.en+=EPACK;S.enB=k+1;SFX.coin();bump('#energy');toast(`体力 +${EPACK}`);render()},
@@ -2058,7 +2041,7 @@ const unlCount=()=>Object.keys(S.bk.unl).length;
 function comfortVal(){let c=0;DECOR.forEach(s=>{c+=s.o[(S.bk.dec||{})[s.id]||0].c});c+=3*Object.keys(S.pets||{}).filter(k=>S.pets[k]).length;return c}
 const heartMult=()=>1+.25*S.bk.lv+.03*unlCount()+.006*comfortVal();
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const sceneBox=(dec,opt={})=>`<g${WCG} stroke="${OL}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${shadeOut(sceneSVG(dec,Object.assign({pet:S.petOn},opt)))}</g>`;
+const sceneBox=(dec,opt={})=>`<g stroke="${OL}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${shadeOut(sceneSVG(dec,Object.assign({pet:S.petOn},opt)))}</g>`;
 const ICO={bag:'<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 016 0v2"/></g></svg>'};
 
 let SS=null,closeArm=false;
@@ -2184,7 +2167,7 @@ function autoRun(){const t=clk();
 const STEPS=[['prep','备料'],['fill','夹心'],['two','叠层'],['frost','抹面'],['glaze','淋面'],['pipe','裱花'],['top','装饰']];
 const stepOn=id=>id==='fill'?hasU('fill'):id==='glaze'?hasU('glaze'):id==='two'?hasU('two'):true;
 function drawCake(){const s=$('#cakeSvg');if(!s||!SS)return;const k=SS.bench.k;
- s.innerHTML=`<g${WCG}>`+shadeOut(cakeSVG(k,k&&k.topperKey))+'</g>'+(k?'':`<text x="100" y="${CK.cy+CK.H+4}" text-anchor="middle" font-size="11" fill="#a88a7c">晾好的蛋糕坯会自动放到转台上</text>`);drawBusy()}
+ s.innerHTML=shadeOut(cakeSVG(k,k&&k.topperKey))+(k?'':`<text x="100" y="${CK.cy+CK.H+4}" text-anchor="middle" font-size="11" fill="#a88a7c">晾好的蛋糕坯会自动放到转台上</text>`);drawBusy()}
 function drawBusy(){const el=$('#bprog');if(!el||!SS)return;const b=SS.bench.busy;
  if(!b){el.innerHTML='';el.className='bprog';return}
  if(b.type==='smooth'){const w=S.bk.frost>=2?30:20;el.className='bprog sm';el.innerHTML=`<div class="sbarw"><div class="szone" style="left:${50-w/2}%;width:${w}%"></div><div class="szone2" style="left:${50-w/2-12}%;width:${w+24}%"></div><i id="needle"></i></div><button class="btn go k" data-a="scrape">刮平！</button>`;return}
