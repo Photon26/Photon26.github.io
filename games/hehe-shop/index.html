@@ -44,6 +44,10 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .pill svg{width:26px;height:26px;flex:none}
 #energy{margin-left:auto;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 #energy.low{background:#ffd9c9}#energy.over{background:#fff1c2}
+#energy.inf{background:linear-gradient(100deg,#fff1c2 0%,#ffe0a8 45%,#fff6d6 55%,#fff1c2 100%) 0 0/220% 100%;animation:infglow 2.4s linear infinite;box-shadow:0 3px 0 rgba(214,150,40,.35),0 0 0 2px #f6c445}
+#energy.inf small{font-size:.72em;font-weight:700;color:#a86b00;margin-left:1px}
+@keyframes infglow{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){#energy.inf{animation:none}}
 @media(max-width:430px){.top{gap:4px;padding:8px 7px 6px}.sign{padding:2px 7px 3px}.sign h1{font-size:19px}.sign small{font-size:11.5px}.pill{gap:2px;padding:2px 7px 2px 2px;font-size:14.5px}#energy{font-size:14.5px}.pill svg{width:22px;height:22px}.gear{width:38px;height:38px}.gear svg{width:19px;height:19px}}
 .bump{animation:bump .35s}
 @keyframes bump{40%{transform:scale(1.15)}}
@@ -417,6 +421,11 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 .enbar i{display:block;height:100%;background:linear-gradient(90deg,#ffe27a,#f6b93b);transition:width .4s}
 .enbuy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--white);border:2px solid var(--line);margin:10px 0 6px}
 .enbuy b{font-size:19px;display:block}.enbuy span{font-size:13px;color:var(--soft)}
+.enpet{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 6px;border-radius:14px;background:var(--white);border:2px solid var(--line);margin:10px 0 6px}
+.enpet.on{border-color:#f6c445;background:light-dark(#fff8df,#3d3424)}
+.enpet>svg{width:52px;height:52px;flex:none}
+.enpet>div{flex:1}.enpet b{font-size:17px;display:block}.enpet span{font-size:13px;color:var(--soft)}
+.enpet .dots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:1px}.enpet .dots i{width:8px;height:8px;border-radius:50%;border:1.5px solid #d99a1e;background:#ffd84a}.enpet .dots i.used{background:transparent;border-color:var(--line)}
 /* 宠物 */
 .petgrid{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .petc{display:grid;grid-template-columns:76px minmax(0,1fr);gap:2px 10px;background:var(--white);border:2px solid var(--line);border-radius:14px;padding:8px}
@@ -1202,6 +1211,7 @@ function migrate(s){if(!s||!Array.isArray(s.board)||s.board.length!==N||!Array.i
  s.orders.forEach(o=>{if(!o.sz)o.sz=o.r.length>1?'m':'s';if(!o.s)o.s=o.vip?2:1});s.res=s.res.filter(r=>r&&r.top&&ok(r.top));
  if(typeof s.en!=='number'||!isFinite(s.en))s.en=EMAX;s.enT=+s.enT||Date.now();s.enB=s.enB||0;s.enD=s.enD||0;
  s.pets=s.pets&&typeof s.pets==='object'?s.pets:{};s.pc=s.pc&&typeof s.pc==='object'?s.pc:{};
+ s.inf=s.inf&&typeof s.inf==='object'?{d:+s.inf.d||0,n:+s.inf.n||0,u:+s.inf.u||0}:{d:0,n:0,u:0};
  /* 旧版「小伙伴」装修 → 宠物 */
  const OLDPET=[null,'cat','dog','ham'];[1,2,3].forEach(i=>{if(s.bk.own['pet:'+i]){if(!s.pets[OLDPET[i]])s.pets[OLDPET[i]]=1;delete s.bk.own['pet:'+i]}});
  if(s.bk.dec.pet){if(!s.petOn)s.petOn=OLDPET[s.bk.dec.pet]||null;delete s.bk.dec.pet}
@@ -1258,7 +1268,7 @@ const SFX={pop:()=>tone(520,880,.09),merge:()=>{tone(660,990,.1,'triangle');tone
 const bd=$('#board');
 function render(){renderTop();if(view==='merge'){renderOrders();renderStrip();renderBoard();renderInfo()}else if(typeof renderBake==='function')renderBake();renderPop();renderBar();renderM();save()}
 function renderTop(){$('#coinN').textContent=fmt(S.coins-pend);$('#heartN').textContent=fmt(S.hearts);$('#doneN').textContent=S.done;
- const e=$('#enN');if(e){e.textContent=S.en;$('#energy').classList.toggle('low',S.en<10);$('#energy').classList.toggle('over',S.en>EMAX)}}
+ const e=$('#enN');if(e){const inf=typeof infOn==='function'&&infOn();if(inf)e.innerHTML=`∞<small>${mmss(S.inf.u-Date.now())}</small>`;else e.textContent=S.en;const en=$('#energy');en.classList.toggle('inf',inf);en.classList.toggle('low',!inf&&S.en<10);en.classList.toggle('over',!inf&&S.en>EMAX)}}
 function renderBar(){$('#boxN').textContent=`${S.box.length}/${S.cap}`;const rb=$('#resN');rb.textContent=S.res.length;rb.hidden=!S.res.length;
  $('#vMerge').hidden=view!=='merge';$('#vBake').hidden=view!=='bake'}
 function renderOrders(){const list=S.orders.map(o=>{const a=alloc(o);return[o,a,a.every(Boolean)]});list.sort((x,y)=>(y[2]?1:0)-(x[2]?1:0));
@@ -1290,7 +1300,7 @@ function popContent(){if(!pop||view!=='merge'||pop.t!=='req')return null;
 function famCounts(t,f){const n={};S.board.forEach(c=>{if(c.it&&c.it.t===t&&c.it.f===f)n[c.it.l]=(n[c.it.l]||0)+1});return n}
 function renderInfo(){const el=$('#info');if(!el)return;const c=sel>=0?S.board[sel]:null;
  if(!c||!c.it){chainL=0;el.className='info idle';
-  el.innerHTML=`<div class="ir"><div class="pic hint"><svg class="ic" viewBox="0 0 100 100"><use href="#bolt"/></svg></div><div class="it"><b class="k">点棋子看详情</b><p>母棋点一下选中，再点一下生成，每次耗 ${S.xm} 点体力</p></div></div><p class="ihelp">${typeof petHint==='function'?petHint():''}选中后这里会排出整条合成路线，数字是棋盘上有几个，同一种的棋子会加深显示。</p>`;return}
+  el.innerHTML=`<div class="ir"><div class="pic hint"><svg class="ic" viewBox="0 0 100 100"><use href="#bolt"/></svg></div><div class="it"><b class="k">点棋子看详情</b><p>母棋点一下选中，再点一下生成，${typeof infOn==='function'&&infOn()?'麻薯的元气时间里不耗体力':`每次耗 ${S.xm} 点体力`}</p></div></div><p class="ihelp">${typeof petHint==='function'?petHint():''}选中后这里会排出整条合成路线，数字是棋盘上有几个，同一种的棋子会加深显示。</p>`;return}
  const it=c.it,F=it.t==='i'?FAM[it.f]:GEN[it.f],mx=F.it.length,cnt=famCounts(it.t,it.f);let p='',acts='';
  if(c.web){if(isLight(sel)){p='被蛛网缠住了，拖一个一样的过来就能解开';acts=`<button class="btn sm" data-a="cut" ${S.coins<cutP(it)?'disabled':''}>剪开 ${COIN}${fmt(cutP(it))}</button>`}else p='这里的蛛网太厚，先解开旁边的格子'}
  else{acts=(typeof petActs==='function'?petActs(it):'')+`<button class="btn sm" data-a="store">收纳</button>`+(sellArm?`<button class="btn sm warn" data-a="sell">卖 +${fmt(sellP(it))}</button>`:`<button class="btn sm" data-a="sell">卖出</button>`);
@@ -1324,8 +1334,8 @@ function flyCoins(from,amt){pend+=amt;flyTo(from,'#coinIc','coin',amt,()=>{pend=
 /* 合成动作 */
 function produce(i){const g=S.board[i].it,G=GEN[g.f],t=nearestEmpty(i);
  if(t<0){SFX.bad();toast('棋盘满啦，先合成、交付或收纳一些吧');FX.push({i,k:'tap'});render();return}
- regen();const cost=S.xm||1;if(S.en<cost){SFX.bad();FX.push({i,k:'tap'});render();openM('en');return}
- const free=typeof petRoll==='function'&&petRoll('hog');if(!free)S.en-=cost;
+ regen();const inf=typeof infOn==='function'&&infOn(),cost=inf?0:(S.xm||1);if(S.en<cost){SFX.bad();FX.push({i,k:'tap'});render();openM('en');return}
+ const free=!inf&&typeof petRoll==='function'&&petRoll('hog');if(!free)S.en-=cost;
  const lucky=typeof petRoll==='function'&&petRoll('bun');
  const f=Math.random()*100<SIDEP[g.l-1]?G.side:G.main,it={t:'i',f,l:Math.min(famMax(f),1+roll(LVD[g.l-1])+(S.xm===4?2:S.xm===2?1:0)+(lucky?1:0))};pop=null;
  if(free)setTimeout(()=>petFx('hog',()=>$('#energy'),'bolt','这次不耗体力'),30);if(lucky)setTimeout(()=>petFx('bun',()=>bd.children[t],'clover','幸运！多升一级',t,'#c9f0b8'),free?700:30);
@@ -1400,7 +1410,7 @@ MODALS.set=(T,B)=>{T.textContent='设置';const dl=typeof DL!=='undefined'&&DL;
  <div class="saverow">${dl?'<button class="btn" data-a="export">导出存档文件</button>':''}<label class="btn file">从文件导入<input type="file" id="impFile" accept=".txt,.json,text/plain,application/json"></label></div>
  <div class="codebox"><input id="impTxt" placeholder="粘贴存档码导入" aria-label="粘贴存档码"><button class="btn" data-a="imptxt">读取</button></div>
  ${impData?`<div class="impok"><span>读到存档：已接待 ${impData.done} 位客人，金币 ${fmt(impData.coins)}，爱心 ${fmt(impData.hearts||0)}。导入会覆盖现在的进度。</span><button class="btn warn" data-a="impgo">确定导入</button></div>`:''}
- <h4 class="k">怎么玩</h4><ul class="how"><li>点发光的母棋，在旁边空格生成物品；两个一样的拖到一起合成更高一级，母棋也能合成，最高 10 级。</li><li>母棋越高级，越容易直接出高级物品，副产物出现的概率也越大。</li><li>拖一个一样的物品到蛛网格上就能解开它，也可以花金币剪开。</li><li>每单按报酬记星星，攒到 5 颗开小礼包、10 颗开大礼包，礼包里是订单用得上的东西。</li><li>金边的<b>预约客人</b>交付后会在甜品店订定制蛋糕，你交的东西就是蛋糕上的招牌装饰。攒够 3 位预约就能开业。</li><li>点母棋要耗体力（×2 耗 2、×4 耗 4），每分钟回 2 点，最多 1200；不够了可以用金币买，每天第一次最便宜。</li><li>选中棋子后，棋盘下方会排出它的整条合成路线，右下角数字是棋盘上有几个，同一种的棋子会加深显示。</li><li>开业时是一条流水线：搅拌机打面糊 → 烤箱烤坯（看准火候出炉）→ 冷却架晾凉 → 转台上夹心、叠层、抹面刮平、淋面、裱花、放装饰 → 打包交给客人。</li><li>金币在「设备」里加机器、提速，升到高级会自动干活，也能开通夹心、淋面、双层这些工序；爱心用来装修和领养宠物，宠物会在合成棋盘上帮忙。</li></ul>
+ <h4 class="k">怎么玩</h4><ul class="how"><li>点发光的母棋，在旁边空格生成物品；两个一样的拖到一起合成更高一级，母棋也能合成，最高 10 级。</li><li>母棋越高级，越容易直接出高级物品，副产物出现的概率也越大。</li><li>拖一个一样的物品到蛛网格上就能解开它，也可以花金币剪开。</li><li>每单按报酬记星星，攒到 5 颗开小礼包、10 颗开大礼包，礼包里是订单用得上的东西。</li><li>金边的<b>预约客人</b>交付后会在甜品店订定制蛋糕，你交的东西就是蛋糕上的招牌装饰。攒够 3 位预约就能开业。</li><li>点母棋要耗体力（×2 耗 2、×4 耗 4），每分钟回 2 点，最多 1200；不够了可以用金币买，每天第一次最便宜。领养小熊猫麻薯后，每天还能开 3 次、每次 30 分钟的无限体力。</li><li>选中棋子后，棋盘下方会排出它的整条合成路线，右下角数字是棋盘上有几个，同一种的棋子会加深显示。</li><li>开业时是一条流水线：搅拌机打面糊 → 烤箱烤坯（看准火候出炉）→ 冷却架晾凉 → 转台上夹心、叠层、抹面刮平、淋面、裱花、放装饰 → 打包交给客人。</li><li>金币在「设备」里加机器、提速，升到高级会自动干活，也能开通夹心、淋面、双层这些工序；爱心用来装修和领养宠物，宠物会在合成棋盘上帮忙。</li></ul>
  <div class="setrow"><span>重新开始（进度会清空）</span><button class="btn${resetArm?' warn':''}" data-a="reset">${resetArm?'确定清空':'重新开始'}</button></div>`;
  const fi=$('#impFile');if(fi)fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>readImport(String(rd.result));rd.readAsText(f)};
  if(!CODE)makeCode().then(c=>{CODE=c;const i=$('#saveCode');if(i)i.value=c})};
@@ -1412,15 +1422,15 @@ async function zipS(str){const cs=new CompressionStream('deflate-raw'),w=cs.writ
 async function unzipS(u8){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u8);w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer())}
 const itc=it=>(it.t==='g'?String.fromCharCode(65+GK.indexOf(it.f)):String.fromCharCode(97+FK.indexOf(it.f)))+it.l.toString(36);
 const cti=t=>{const c=t.charCodeAt(0),l=parseInt(t[1],36);return c<97?{t:'g',f:GK[c-65],l}:{t:'i',f:FK[c-97],l}};
-const CK2=Object.keys(CUSTN),PETK=['cat','dog','ham','bun','hog','bird'],BK2=['mixN','mix','ovenA','cool','knife','frost','glaze','pipe','box','stepU'];
+const CK2=Object.keys(CUSTN),PETK=['cat','dog','ham','bun','hog','bird','pan'],BK2=['mixN','mix','ovenA','cool','knife','frost','glaze','pipe','box','stepU'];
 function pack(){const bk=S.bk;return[3,S.coins,S.hearts,S.done,S.cap,S.sound?1:0,S.sinceVip,S.star||0,
  S.board.map(c=>(c.web?'~':'')+(c.it?itc(c.it):'.')).join(''),S.box.map(itc).join(''),(S.bag||[]).map(itc).join(''),
  Object.keys(S.seen).map(k=>{const[t,f,l]=k.split('-');return(t==='g'?GEN[f]:FAM[f])?itc({t,f,l:+l}):''}).join(''),
  S.orders.map(o=>[CK2.indexOf(o.c),o.r.map(q=>itc({t:'i',f:q.f,l:q.l})).join(''),o.w,o.s||1,(o.vip?1:0)+(o.prem?2:0),o.sz||'m']),
  S.res.map(r=>[CK2.indexOf(r.c),itc(r.top),r.prem?1:0]),
  [bk.lv,bk.oven,bk.time,bk.ovens||0,bk.best,bk.served,Object.keys(bk.unl).join(','),DECOR.map(x=>bk.dec[x.id]||0).join(''),Object.keys(bk.own).join(',')],(S.xu||0)*10+(S.xm||1),
- [S.en,Math.round(S.enT/1000),S.enB||0,S.enD||0],PETK.map(k=>S.pets[k]||0).join(''),PETK.indexOf(S.petOn),PETK.map(k=>{const c=S.pc[k];return c?[c.n,Math.round(c.t/1000)]:0}),BK2.map(k=>bk[k]||0)]}
-function unpack(a){if(!Array.isArray(a)||a[0]!==3)return null;const[,coins,hearts,done,cap,snd,sv,star,bs,box,bag,seen,ords,res,bk,xx=1,en,pets='',pon=-1,pcs=[],bk2=[]]=a;
+ [S.en,Math.round(S.enT/1000),S.enB||0,S.enD||0],PETK.map(k=>S.pets[k]||0).join(''),PETK.indexOf(S.petOn),PETK.map(k=>{const c=S.pc[k];return c?[c.n,Math.round(c.t/1000)]:0}),BK2.map(k=>bk[k]||0),S.inf?[S.inf.d,S.inf.n,Math.round(S.inf.u/1000)]:0]}
+function unpack(a){if(!Array.isArray(a)||a[0]!==3)return null;const[,coins,hearts,done,cap,snd,sv,star,bs,box,bag,seen,ords,res,bk,xx=1,en,pets='',pon=-1,pcs=[],bk2=[],inf=0]=a;
  const board=[];let i=0;while(i<bs.length&&board.length<N){let web=0;if(bs[i]==='~'){web=1;i++}if(bs[i]==='.'){board.push({it:null,web});i++}else{board.push({it:cti(bs.substr(i,2)),web});i+=2}}
  const toks=t=>{const o=[];for(let j=0;j+1<t.length;j+=2)o.push(cti(t.substr(j,2)));return o};
  const sn={};toks(seen).forEach(it=>sn[key(it)]=1);const unl={},own={},dec={};
@@ -1428,7 +1438,7 @@ function unpack(a){if(!Array.isArray(a)||a[0]!==3)return null;const[,coins,heart
  let id=1;const ord=ords.map(o=>({id:id++,c:CK2[o[0]]||'cat',r:toks(o[1]).map(it=>({f:it.f,l:it.l})),w:o[2],s:o[3],vip:o[4]&1,prem:o[4]&2?1:0,sz:o[5]}));
  const rs=res.map(r=>({id:id++,c:CK2[r[0]]||'cat',top:cti(r[1]),prem:r[2]}));
  return{v:2,coins,hearts,done,cap,sound:!!snd,oid:id,sinceVip:sv,star,board,box:toks(box),bag:toks(bag),seen:sn,shop:null,orders:ord,res:rs,bk:Object.assign({lv:bk[0],oven:bk[1],time:bk[2],ovens:bk[3],best:bk[4],served:bk[5],unl,dec,own},...BK2.map((k,j)=>({[k]:+bk2[j]||0}))),xu:Math.floor(xx/10),xm:xx%10||1,
- en:en?en[0]:EMAX,enT:en?en[1]*1000:Date.now(),enB:en?en[2]:0,enD:en?en[3]:0,pets:Object.fromEntries(PETK.map((k,j)=>[k,+String(pets)[j]||0]).filter(x=>x[1])),petOn:PETK[pon]||null,pc:Object.fromEntries(PETK.map((k,j)=>[k,pcs[j]]).filter(x=>x[1]).map(([k,c])=>[k,{n:c[0],t:c[1]*1000}]))}}
+ en:en?en[0]:EMAX,enT:en?en[1]*1000:Date.now(),enB:en?en[2]:0,enD:en?en[3]:0,pets:Object.fromEntries(PETK.map((k,j)=>[k,+String(pets)[j]||0]).filter(x=>x[1])),petOn:PETK[pon]||null,pc:Object.fromEntries(PETK.map((k,j)=>[k,pcs[j]]).filter(x=>x[1]).map(([k,c])=>[k,{n:c[0],t:c[1]*1000}])),inf:inf?{d:inf[0],n:inf[1],u:inf[2]*1000}:{d:0,n:0,u:0}}}
 async function makeCode(){const js=JSON.stringify(pack());try{if(typeof CompressionStream!=='undefined')return 'HH'+b64e(await zipS(js))}catch(e){}return 'HJ'+b64e(new TextEncoder().encode(js))}
 async function readCode(t){t=t.replace(/\s+/g,'');if(t.startsWith('HH'))return unpack(JSON.parse(await unzipS(b64d(t.slice(2)))));if(t.startsWith('HJ'))return unpack(JSON.parse(new TextDecoder().decode(b64d(t.slice(2)))));
  let o=JSON.parse(t);if(o&&o.app==='hehe-shop')o=o.S;return o}
@@ -1498,6 +1508,7 @@ MODALS.en=(T,B)=>{regen();const k=enBuys(),p=enPrice(k);T.textContent='体力';
  <div class="enbar"><i id="enBar" style="width:${Math.min(100,S.en/EMAX*100)}%"></i></div>
  <p class="note ctr" id="enTime">${enTimeTxt()}</p>
  <p class="note">点母棋生成一次耗 1 点体力，×2 耗 2 点，×4 耗 4 点。每分钟恢复 2 点，自然恢复最多到 ${EMAX}。</p>
+ ${typeof infRow==='function'?infRow():''}
  <div class="enbuy"><div><b class="k">体力 +${EPACK}</b><span>今天第 ${k+1} 次买</span></div><button class="btn go" data-a="enbuy" ${S.coins<p?'disabled':''}>${COIN}${fmt(p)}</button></div>
  <p class="note">每天第一次只要 ${COIN}${EPR[0]}，之后一次比一次贵：${EPR.map(fmt).join(' → ')}，第 ${EPR.length} 次起一直是 ${COIN}${fmt(EPR[EPR.length-1])}。每天零点重置次数。</p>`};
 setInterval(()=>{if(!S)return;const e0=S.en;regen();if(typeof petTick==='function')petTick();
@@ -1854,6 +1865,7 @@ if(typeof FAM!=='undefined')for(const f in NAME3)for(const l in NAME3[f])FAM[f].
 <script>
 /* 合合小铺 · 宠物：在甜品店用爱心领养，技能作用在合成棋盘上 */
 let petLock=0;
+const INFN=3,INFMS=30*60000;
 const HAMP=[0,8,12,16,20],BUNP=[0,5,8,11,14],HOGP=[0,8,12,16,20],BIRDP=[0,6,9,12,15],PMAX=4,PUP=[0,1.5,2.5,4];
 const catMax=lv=>1+lv,catMin=lv=>[0,30,25,20,15][lv],dogMax=lv=>lv,dogMin=lv=>[0,90,75,60,45][lv];
 const PETS={
@@ -1862,12 +1874,32 @@ const PETS={
  ham:{n:'花生',sp:'仓鼠',p:180,sk:'存钱罐',d:lv=>`交付订单时多拿 ${HAMP[lv]}% 金币`},
  bun:{n:'棉棉',sp:'垂耳兔',p:220,sk:'幸运草',d:lv=>`点母棋时有 ${BUNP[lv]}% 的机会多升一级`},
  hog:{n:'栗子',sp:'刺猬',p:220,sk:'省力气',d:lv=>`点母棋时有 ${HOGP[lv]}% 的机会不耗体力`},
- bird:{n:'啾啾',sp:'小黄鸟',p:300,sk:'叼金币',d:lv=>`合成出 5 级以上的子棋时，叼来它价值 ${BIRDP[lv]}% 的金币`}};
+ bird:{n:'啾啾',sp:'小黄鸟',p:300,sk:'叼金币',d:lv=>`合成出 5 级以上的子棋时，叼来它价值 ${BIRDP[lv]}% 的金币`},
+ pan:{n:'麻薯',sp:'小熊猫',p:400,sk:'元气满满',boost:1,mx:1,d:()=>`每天能用 ${INFN} 次，每次 ${INFMS/60000} 分钟里点母棋不耗体力`}};
 const petLv=k=>(S.pets&&S.pets[k])||0;
+const pMax=k=>PETS[k].mx||PMAX;
 const petCap=k=>k==='cat'?catMax(petLv(k)):dogMax(petLv(k));
 const petPer=k=>(k==='cat'?catMin(petLv(k)):dogMin(petLv(k)))*60000;
 const upCost=k=>Math.round(PETS[k].p*PUP[petLv(k)]/10)*10;
-function petTick(){const now=Date.now();['cat','dog'].forEach(k=>{if(!petLv(k))return;let c=S.pc[k];if(!c)c=S.pc[k]={n:petCap(k),t:now};
+/* 麻薯：每天 3 次，每次 30 分钟无限体力（按真实时间算，关掉页面也照样计时） */
+let panArm=0,infWas=false;
+function infDay(){if(!S.inf)S.inf={d:0,n:0,u:0};if(S.inf.d!==today()){S.inf.d=today();S.inf.n=0}return S.inf}
+function infOn(){return !!(S.inf&&S.inf.u>Date.now())}
+function infGo(){if(!petLv('pan'))return;const s=infDay();
+ if(infOn()){toast(`元气时间还剩 ${mmss(s.u-Date.now())}`);return}
+ if(s.n>=INFN){SFX.bad();toast('麻薯今天累了，明天再来找它吧');return}
+ s.n++;s.u=Date.now()+INFMS;infWas=true;panArm=0;SFX.merge();
+ const p=petAct('pan');petPop('pan','元气满满！');setTimeout(()=>petShot(p,$('#energy'),'bolt',()=>bump('#energy')),120);
+ toast(`接下来 ${INFMS/60000} 分钟点母棋不耗体力（今天还剩 ${INFN-s.n} 次）`);render()}
+function infTick(){const on=infOn();
+ if(on){renderTop();if(modal==='en'){const t=$('#infTxt');if(t)t.textContent=infTxt()}}
+ else if(infWas){renderTop();if(view==='merge')renderInfo();if(modal==='en')renderM();toast('麻薯的元气时间结束了');save()}
+ infWas=on}
+function infTxt(){const s=infDay();return infOn()?`无限体力中，还剩 ${mmss(s.u-Date.now())}`:s.n>=INFN?'今天的 3 次都用完了，明天零点恢复':`今天还能用 ${INFN-s.n} 次，每次 ${INFMS/60000} 分钟`}
+function infRow(){if(!petLv('pan'))return `<p class="note">甜品店的宠物里有只小熊猫麻薯，领养后每天能给你 ${INFN} 次、每次 ${INFMS/60000} 分钟的无限体力。</p>`;
+ const s=infDay(),on=infOn(),left=INFN-s.n;
+ return `<div class="enpet${on?' on':''}"><svg viewBox="0 0 100 100"><use href="#p-pan"/></svg><div><b class="k">麻薯 · 元气满满<span class="dots" aria-hidden="true">${[...Array(INFN)].map((_,j)=>`<i class="${j<s.n?'used':''}"></i>`).join('')}</span></b><span id="infTxt">${infTxt()}</span></div><button class="btn go" data-a="infGo" ${on||left<1?'disabled':''}>${on?'进行中':'开始'}</button></div>`}
+function petTick(){infTick();const now=Date.now();['cat','dog'].forEach(k=>{if(!petLv(k))return;let c=S.pc[k];if(!c)c=S.pc[k]={n:petCap(k),t:now};
  if(c.n>=petCap(k)){c.t=now;return}const n=Math.floor((now-c.t)/petPer(k));if(n>0){c.n=Math.min(petCap(k),c.n+n);c.t=c.n>=petCap(k)?now:c.t+n*petPer(k);if(view==='merge')renderInfo()}})}
 function petRoll(k){const lv=petLv(k);if(!lv)return false;const t={bun:BUNP,hog:HOGP}[k];return Math.random()*100<t[lv]}
 /* ---------- 合成界面角落的宠物 + 技能特效 ---------- */
@@ -1908,15 +1940,21 @@ Object.assign(ACT,{
   if(!pc||pc.n<1){SFX.bad();toast(`豆包在休息，${petWait('dog')}后恢复一次`);return}
   petLock=1;if(pc.n>=petCap('dog'))pc.t=Date.now();pc.n--;const p=petAct('dog');petPop('dog','变变变～');
   petShot(p,bd.children[i],'star',()=>{petLock=0;c.it={...c.it,l:c.it.l+1};const nw=see(c.it);FX.push({i,k:'merge'});SFX.merge();render();zap(i,'#fff0a0');setTimeout(()=>zap(i,'#ffd6f0'),200);if(nw)toast(`新发现：${name(c.it)}`)},640)},
- petTap:()=>{const k=cornerPet();if(!k)return;const P=PETS[k],lv=petLv(k),c=S.pc[k];petAct(k);SFX.pop();petPop(k,P.act&&c?`${P.n}：${P.sk} ${c.n}/${petCap(k)}${c.n<petCap(k)?`，${petWait(k)}后 +1`:''}`:`${P.n}：${P.sk}（${lv} 级）`)},
- petBuy:t=>{const k=t.dataset.v,P=PETS[k],lv=petLv(k),cost=lv?upCost(k):P.p;if(lv>=PMAX||S.hearts<cost)return;S.hearts-=cost;S.pets[k]=lv+1;
+ infGo:()=>infGo(),
+ petTap:()=>{const k=cornerPet();if(!k)return;const P=PETS[k],lv=petLv(k),c=S.pc[k];petAct(k);SFX.pop();
+  if(P.boost){const s=infDay();if(infOn()){petPop(k,`元气满满中，还剩 ${mmss(s.u-Date.now())}`);return}
+   if(s.n>=INFN){petPop(k,'麻薯今天累了，明天再来');return}
+   if(panArm&&Date.now()-panArm<3000){infGo();return}
+   panArm=Date.now();petPop(k,`再点一下：${INFMS/60000} 分钟无限体力（今天剩 ${INFN-s.n} 次）`);return}
+ petPop(k,P.act&&c?`${P.n}：${P.sk} ${c.n}/${petCap(k)}${c.n<petCap(k)?`，${petWait(k)}后 +1`:''}`:`${P.n}：${P.sk}（${lv} 级）`)},
+ petBuy:t=>{const k=t.dataset.v,P=PETS[k],lv=petLv(k),cost=lv?upCost(k):P.p;if(lv>=pMax(k)||S.hearts<cost)return;S.hearts-=cost;S.pets[k]=lv+1;
   if(P.act){const c=S.pc[k]||(S.pc[k]={n:0,t:Date.now()});if(!lv)c.n=petCap(k);c.n=Math.min(petCap(k),c.n+(lv?1:0))}
   if(!lv&&!S.petOn)S.petOn=k;SFX.coin();toast(lv?`${P.n}升到 ${lv+1} 级`:`${P.n}来到你的小店啦！`);render()},
  petShow:t=>{const k=t.dataset.v;S.petOn=S.petOn===k?null:k;SFX.pop();render()}});
 MODALS.pets=(T,B)=>{T.textContent='宠物';
- B.innerHTML=`<p class="note">用爱心领养，升级后技能更强。主动技能在合成棋盘上用：选中一个子棋，下方详情栏会出现宠物按钮。领养的宠物会让小店更舒适（每只 +3）。</p><div class="petgrid">${Object.keys(PETS).map(k=>{const P=PETS[k],lv=petLv(k),cost=lv?upCost(k):P.p,c=S.pc[k];
-  return `<div class="petc${lv?' own':''}"><svg class="pport" viewBox="0 0 100 100"><use href="#p-${k}"/></svg><div class="pinfo"><b class="k">${P.n}<small>${P.sp}${lv?` · ${lv} 级`:''}</small></b><span class="psk">${P.act?'主动':'被动'} · ${P.sk}</span><p>${P.d(Math.max(1,lv))}</p>${lv&&lv<PMAX?`<p class="pnext">下一级：${P.d(lv+1)}</p>`:''}${lv&&P.act&&c?`<p class="pnext">现在 ${c.n}/${petCap(k)} 次${c.n<petCap(k)?`，${petWait(k)}后 +1`:''}</p>`:''}</div>
-  <div class="pbtns">${lv>=PMAX?'<span class="maxed">满级</span>':`<button class="btn go sm" data-a="petBuy" data-v="${k}" ${S.hearts<cost?'disabled':''}>${lv?'升级':'领养'} ${HEART}${cost}</button>`}${lv?`<button class="btn sm${S.petOn===k?' on':''}" data-a="petShow" data-v="${k}">${S.petOn===k?'看店中':'让它看店'}</button>`:''}</div></div>`}).join('')}</div>`};
+ B.innerHTML=`<p class="note">用爱心领养，升级后技能更强。主动技能在合成棋盘上用：选中一个子棋，下方详情栏会出现宠物按钮。麻薯的无限体力在体力面板里开，或者让它看店，在棋盘角落点它两下。领养的宠物会让小店更舒适（每只 +3）。</p><div class="petgrid">${Object.keys(PETS).map(k=>{const P=PETS[k],lv=petLv(k),cost=lv?upCost(k):P.p,c=S.pc[k];
+  return `<div class="petc${lv?' own':''}"><svg class="pport" viewBox="0 0 100 100"><use href="#p-${k}"/></svg><div class="pinfo"><b class="k">${P.n}<small>${P.sp}${lv&&pMax(k)>1?` · ${lv} 级`:''}</small></b><span class="psk">${P.act||P.boost?'主动':'被动'} · ${P.sk}</span><p>${P.d(Math.max(1,lv))}</p>${lv&&P.boost?`<p class="pnext">${infTxt()}</p>`:''}${lv&&lv<pMax(k)?`<p class="pnext">下一级：${P.d(lv+1)}</p>`:''}${lv&&P.act&&c?`<p class="pnext">现在 ${c.n}/${petCap(k)} 次${c.n<petCap(k)?`，${petWait(k)}后 +1`:''}</p>`:''}</div>
+  <div class="pbtns">${lv>=pMax(k)?(P.boost?'':'<span class="maxed">满级</span>'):`<button class="btn go sm" data-a="petBuy" data-v="${k}" ${S.hearts<cost?'disabled':''}>${lv?'升级':'领养'} ${HEART}${cost}</button>`}${lv?`<button class="btn sm${S.petOn===k?' on':''}" data-a="petShow" data-v="${k}">${S.petOn===k?'看店中':'让它看店'}</button>`:''}</div></div>`}).join('')}</div>`};
 
 /* ---------- 宠物立绘：分成尾巴 / 身体 / 头 / 眼睛几层，各自有小动作（呼吸、摇尾巴、歪头、眨眼） ---------- */
 const SPL='calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"';
@@ -1957,7 +1995,12 @@ const PETPART={
   tail:()=>'',
   body:()=>P('M22 70C18 50 30 32 50 32C70 32 82 50 78 70C76 84 64 90 50 90C36 90 24 84 22 70Z','#ffd84a')+P('M34 76C34 66 42 60 50 60C58 60 66 66 66 76C66 84 58 88 50 88C42 88 34 84 34 76Z','#fff3b0',NS)+swing(P('M22 62C10 58 8 68 14 74C18 76 24 74 26 70Z','#ffc23a')+L('M14 66l6 2','#e6a21f',1.2),12,-18,24,66,.9)+swing(P('M78 62C90 58 92 68 86 74C82 76 76 74 74 70Z','#ffc23a')+L('M86 66l-6 2','#e6a21f',1.2),-12,18,76,66,.9)+C(50,70,7.4,'#f6c445','stroke-width="1.6"')+C(50,70,5.2,'#ffd970',NS)+P(star5(50,70.4,3.6,1.6),'#e9a21f',NS)+H(47,67,1.6,.9,-30,.8)+L('M44 90V94M41 94H47M56 90V94M53 94H59','#ff9a3a',2.2),
   head:()=>swing(P('M46 32C44 24 48 18 52 20C50 24 52 28 54 32Z','#ffc23a')+P('M52 32C54 26 60 24 62 28C58 28 56 30 56 33Z','#ffc23a'),-8,8,52,32,1.4)+P('M45 54L55 54L50 61Z','#ff9a3a','stroke-width="1.4"')+E(34,56,4,2.2,'#ff9f8a',NS+' opacity=".7"')+E(66,56,4,2.2,'#ff9f8a',NS+' opacity=".7"')+H(38,40,6,3,-25,.6),
-  eyes:()=>eyes2(41,59,48,3.6,3.6),headPiv:[50,62],bob:[-5,5,2.2]}};
+  eyes:()=>eyes2(41,59,48,3.6,3.6),headPiv:[50,62],bob:[-5,5,2.2]},
+ pan:{eyeY:42,
+  tail:()=>swing(P('M62 88C80 92 94 78 90 60C88 50 80 46 76 52C74 56 78 60 80 64C84 74 76 82 64 82Z','#d9653b')+L('M86 54Q80 56 78 60M88 66Q82 66 80 70M84 78Q78 76 74 80','#8f3f24',3.2)+H(84,62,2.4,5,-20,.45),-7,9,64,86,2.2),
+  body:()=>P('M28 90C24 70 34 56 50 56C66 56 76 70 72 90Z','#d9653b')+P('M40 90C38 76 44 67 50 67C56 67 62 76 60 90Z','#6e3424',NS)+E(39,89,7.4,4.2,'#5a2c20')+E(61,89,7.4,4.2,'#5a2c20')+L('M37 87v3M41 87v3M59 87v3M63 87v3','#8a5040',1.1)+R(40,58,20,5,2.5,'#8ccf6a')+P('M51.6 61L46.6 67.4H50L48.4 72.6L53.6 65.8H50.2Z','#ffd43b','stroke-width="1.1"'),
+  head:()=>swing(P('M24 34C20 22 24 12 34 14C40 16 42 22 42 26Z','#fff5ea')+P('M27 30C25 22 28 17 33 18C37 19 38 23 38 26Z','#5a2c20',NS),-5,5,34,28,2.8,.3)+swing(P('M76 34C80 22 76 12 66 14C60 16 58 22 58 26Z','#fff5ea')+P('M73 30C75 22 72 17 67 18C63 19 62 23 62 26Z','#5a2c20',NS),5,-5,66,28,2.8)+E(50,42,27,21,'#d9653b')+E(36,31,5.4,3,'#fff5ea',NS)+E(64,31,5.4,3,'#fff5ea',NS)+P('M24 42C24 54 32 60 42 58C40 52 34 48 30 40Z','#fff5ea',NS)+P('M76 42C76 54 68 60 58 58C60 52 66 48 70 40Z','#fff5ea',NS)+E(50,52,10.5,7.4,'#fff5ea',NS)+L('M38 45Q40 51 43 54M62 45Q60 51 57 54','#a8462a',2.2,'opacity=".7"')+P('M47.2 48.4H52.8L50 51.4Z','#3b2420','stroke-width="1"')+L('M50 51.4V53M46.8 53.6Q48.4 55.4 50 53.4Q51.6 55.4 53.2 53.6','#6e3424',1.3)+E(33,50,3.6,2,'#ff9fb0',NS+' opacity=".6"')+E(67,50,3.6,2,'#ff9fb0',NS+' opacity=".6"')+H(40,28,6,2.6,-20,.5),
+  eyes:()=>eyes2(39,61,42,3.4,3.8),headPiv:[50,60],bob:[-4,4,3.2]}};
 const PETART={};
 for(const k in PETPART){const p=PETPART[k];PETART[k]=()=>sh(28,92)+breathe(p.tail()+p.body()+swing(p.head()+blink(p.eyeY,p.eyes(),3.8+k.length*.35),p.bob[0],p.bob[1],p.headPiv[0],p.headPiv[1],p.bob[2]),2.4+k.length*.2)}
 (()=>{let s='';for(const k in PETART)s+=`<symbol id="p-${k}" viewBox="0 0 100 100"><g stroke="${OL}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${shade(PETART[k]())}</g></symbol>`;window.PETSYM=s})();
